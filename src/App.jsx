@@ -16,20 +16,44 @@ function App() {
     const [year, setYear] = useState('');
     const [type, setType] = useState('');
 
+    const [currentPage, setCurrentPage] = useState(1);
+    const [totalResults, setTotalResults] = useState(0);
+
+
+    // Cargar favoritos al inicio
+    useEffect(() => {
+        const savedFavorites = localStorage.getItem('movieFavorites');
+        if (savedFavorites) setFavorites(JSON.parse(savedFavorites));
+    }, []);
+
+    // Guardar favoritos cuando cambien
+    useEffect(() => {
+        localStorage.setItem('movieFavorites', JSON.stringify(favorites));
+    }, [favorites]);
+
     // Buscar películas
-    const searchMovies = async (title, year = '', type = '') => {
+    const searchMovies = async (title, year = '', type = '', page = 1) => {
         const response = await axios.get(
-            `https://www.omdbapi.com/?s=${title}&y=${year}&type=${type}&apikey=${import.meta.env.VITE_OMDB_API_KEY}`
+            `https://www.omdbapi.com/?s=${title}&y=${year}&type=${type}&page=${page}&apikey=${import.meta.env.VITE_OMDB_API_KEY}`
         );
         if (response.data.Search) {
-            setMovies(response.data.Search);
+            setMovies(page === 1 ? response.data.Search : [...movies, ...response.data.Search]);
+            setTotalResults(parseInt(response.data.totalResults));
         }
+    };
+
+    // Función para cargar más películas:
+    const loadMoreMovies = () => {
+        const nextPage = currentPage + 1;
+        searchMovies(searchTerm, year, type, nextPage);
+        setCurrentPage(nextPage);
     };
 
     // Guardar en favoritos
     const addToFavorites = (movie) => {
         if (!favorites.some((fav) => fav.imdbID === movie.imdbID)) {
-            setFavorites([...favorites, movie]);
+            const updatedFavorites = [...favorites, movie];
+            setFavorites(updatedFavorites);
         }
     };
 
@@ -75,12 +99,17 @@ function App() {
                 ))}
             </div>
 
+            {movies.length > 0 && movies.length < totalResults && (
+                <button onClick={loadMoreMovies} className="load-more">Cargar más</button>
+            )}
+
             <div className="favorites-section">
                 <h2>Favoritos ({favorites.length})</h2>
                 {favorites.map((movie) => (
                     <MovieCard
                         key={`fav-${movie.imdbID}`}  // Prefijo único
                         movie={movie}
+                        onClick={fetchMovieDetails}
                     />
                 ))}
             </div>
