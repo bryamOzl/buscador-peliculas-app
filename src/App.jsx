@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import SearchBar from './components/SearchBar';
 import MovieCard from './components/MovieCard';
+import MovieDetails from './components/MovieDetails';
 import './styles/App.css';
 
 function App() {
@@ -9,10 +10,16 @@ function App() {
     const [searchTerm, setSearchTerm] = useState('');
     const [favorites, setFavorites] = useState([]);
 
+    const [selectedMovie, setSelectedMovie] = useState(null);
+    const [movieDetails, setMovieDetails] = useState(null);
+
+    const [year, setYear] = useState('');
+    const [type, setType] = useState('');
+
     // Buscar películas
-    const searchMovies = async (title) => {
+    const searchMovies = async (title, year = '', type = '') => {
         const response = await axios.get(
-            `https://www.omdbapi.com/?s=${title}&apikey=${import.meta.env.VITE_OMDB_API_KEY}`
+            `https://www.omdbapi.com/?s=${title}&y=${year}&type=${type}&apikey=${import.meta.env.VITE_OMDB_API_KEY}`
         );
         if (response.data.Search) {
             setMovies(response.data.Search);
@@ -35,6 +42,15 @@ function App() {
         ))
     }
 
+    // Función para obtener detalles completos
+    const fetchMovieDetails = async (id) => {
+        const response = await axios.get(
+            `https://www.omdbapi.com/?i=${id}&apikey=${import.meta.env.VITE_OMDB_API_KEY}`
+        );
+        setMovieDetails(response.data);
+        setSelectedMovie(id);
+    };
+
     return (
         <div className="app">
             <h1>Buscador de Películas</h1>
@@ -42,6 +58,10 @@ function App() {
                 searchTerm={searchTerm}
                 setSearchTerm={setSearchTerm}
                 searchMovies={searchMovies}
+                year={year}
+                setYear={setYear}
+                type={type}
+                setType={setType}
             />
 
             <div className="movies-container">
@@ -50,6 +70,7 @@ function App() {
                         key={`movie-${movie.imdbID}`}  // Prefijo único
                         movie={movie}
                         onAddFavorite={addToFavorites}
+                        onClick={fetchMovieDetails}
                     />
                 ))}
             </div>
@@ -63,6 +84,12 @@ function App() {
                     />
                 ))}
             </div>
+            {selectedMovie && movieDetails && (
+                <MovieDetails
+                    movie={movieDetails}
+                    onClose={() => setSelectedMovie(null)}
+                />
+            )}
         </div>
     );
 }
